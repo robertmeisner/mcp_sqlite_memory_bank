@@ -49,7 +49,9 @@ jobs:
       env:
         PYTHONPATH: src
       run: |
-        python -m pytest tests/ -v --tb=short --cov=mcp_sqlite_memory_bank --cov-report=xml
+        # Performance tests run isolated in their own step below (wall-clock
+        # gates are load-sensitive and flake under full-suite ordering)
+        python -m pytest tests/ --ignore=tests/test_performance.py -v --tb=short --cov=mcp_sqlite_memory_bank --cov-report=xml
         
     - name: Performance validation
       env:

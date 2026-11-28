@@ -7,68 +7,9 @@ import os
 import tempfile
 import pytest
 import asyncio
-import json
-from typing import Any, Dict, TypeVar, Sequence, Optional
+from typing import Any, Dict, Optional
 from fastmcp import Client
 from mcp_sqlite_memory_bank import server as smb
-
-# Type variable for response extraction
-T = TypeVar("T")
-
-
-def extract_result(resp: Sequence[T]) -> Dict[str, Any]:
-    """
-    Enhanced helper to extract tool output as dict from FastMCP Client response.
-    Handles various response formats and provides better error reporting.
-    """
-    if not resp:
-        return {"success": False, "error": "Empty response received"}
-
-    r = resp[0]
-
-    # Handle TextContent with JSON text
-    if hasattr(r, "text") and isinstance(getattr(r, "text"), str):
-        try:
-            return json.loads(getattr(r, "text"))
-        except json.JSONDecodeError as e:
-            return {
-                "success": False,
-                "error": f"Invalid JSON response in TextContent: {getattr(r, 'text')[:100]}...",
-                "parse_error": str(e),
-            }
-
-    # Handle direct string responses
-    if isinstance(r, str):
-        try:
-            return json.loads(r)
-        except json.JSONDecodeError as e:
-            return {
-                "success": False,
-                "error": f"Invalid JSON response: {r[:100]}...",
-                "parse_error": str(e),
-            }
-
-    # Handle direct dict responses
-    if isinstance(r, dict):
-        return r
-
-    # Handle objects with model_dump method (Pydantic models)
-    if hasattr(r, "model_dump") and callable(getattr(r, "model_dump")):
-        try:
-            return getattr(r, "model_dump")()
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"Failed to extract model data: {str(e)}",
-                "response_type": str(type(r)),
-            }
-
-    # Fallback for unexpected response types
-    return {
-        "success": False,
-        "error": f"Unexpected response format: {type(r)}",
-        "response_preview": str(r)[:200],
-    }
 
 
 @pytest.fixture()

@@ -68,7 +68,6 @@ from .tools import (
 import os
 import logging
 import argparse
-import uvicorn
 from typing import Dict, Optional, List, cast, Any
 from fastmcp import FastMCP
 
@@ -1259,7 +1258,6 @@ def main():
     parser.add_argument("--host", default="127.0.0.1", help="Host to bind to")
     parser.add_argument("--port", type=int, default=8000, help="Port to bind to")
     parser.add_argument("--db-path", help="Path to SQLite database file")
-    parser.add_argument("--reload", action="store_true", help="Enable auto-reload for development")
 
     args = parser.parse_args()
 
@@ -1271,14 +1269,11 @@ def main():
 
     print(f"Starting MCP SQLite Memory Bank server in HTTP mode on {args.host}:{args.port}")
     print(f"Database path: {DB_PATH}")
-    print("Available at: http://localhost:8000/docs")
+    print(f"MCP streamable-http endpoint: http://{args.host}:{args.port}/mcp")
 
-    uvicorn.run(
-        "mcp_sqlite_memory_bank.server:app",
-        host=args.host,
-        port=args.port,
-        reload=args.reload,
-    )
+    # Serve MCP over streamable-http transport. The FastMCP instance is not a
+    # valid uvicorn ASGI target, so it must serve itself via app.run().
+    app.run(transport="http", host=args.host, port=args.port)
 
 
 if __name__ == "__main__":

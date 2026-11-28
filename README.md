@@ -33,8 +33,8 @@ Get started with SQLite Memory Bank in your IDE in under 2 minutes:
 
 ### 1. Install and Run
 ```bash
-# Install uvx if you don't have it
-pip install uvx
+# Install uv (which provides the uvx command) if you don't have it
+pip install uv
 
 # Run SQLite Memory Bank
 uvx mcp-sqlite-memory-bank
@@ -42,7 +42,7 @@ uvx mcp-sqlite-memory-bank
 
 ### 2. Configure Your IDE
 
-**VS Code / Cursor:** Add to `.vscode/mcp.json`:
+**VS Code:** Add to `.vscode/mcp.json`:
 ```jsonc
 {
   "servers": {
@@ -52,6 +52,21 @@ uvx mcp-sqlite-memory-bank
       "args": ["--refresh", "mcp-sqlite-memory-bank"],
       "env": {
         "DB_PATH": "${workspaceFolder}/.vscode/project_memory.sqlite"
+      }
+    }
+  }
+}
+```
+
+**Cursor:** Add to `.cursor/mcp.json` (Cursor uses the `mcpServers` shape, not VS Code's `servers`):
+```jsonc
+{
+  "mcpServers": {
+    "SQLite_Memory": {
+      "command": "uvx",
+      "args": ["--refresh", "mcp-sqlite-memory-bank"],
+      "env": {
+        "DB_PATH": "${workspaceFolder}/.cursor/project_memory.sqlite"
       }
     }
   }
@@ -364,16 +379,16 @@ create_advanced_d3_dashboard(
 
 ### HTTP Mode (Development)
 - **Use case**: Development, testing, web APIs
-- **Protocol**: HTTP REST API
-- **Command**: `python -m mcp_sqlite_memory_bank.server main --port 8000`
-- **Benefits**: Web browser access, curl testing, API integration
+- **Protocol**: MCP streamable-http
+- **Command**: `python -c "from mcp_sqlite_memory_bank.server import main; main()" --port 8000`
+- **Benefits**: Remote MCP clients, curl testing with JSON-RPC, API integration
 
 ---
 
 ## Installation & Transport Options
 
 **Requirements:**
-- Python 3.8 or higher (required packages specified in pyproject.toml)
+- Python 3.10 or higher (required packages specified in pyproject.toml)
 - FastAPI, Uvicorn (for server mode)
 - Supported OS: Windows, macOS, Linux
 
@@ -392,7 +407,8 @@ pip install -e .
 ### Option 3: Run via NPX-style Command
 ```bash
 python -m pip install --user pipx
-pipx run mcp_sqlite_memory_bank
+# The package exposes two console scripts, so name the one to run:
+pipx run --spec mcp_sqlite_memory_bank mcp-sqlite-memory-bank
 ```
 
 ### Option 4: Run via UVX (Recommended for MCP clients)
@@ -415,7 +431,7 @@ uvx mcp-sqlite-memory-bank
 
 **HTTP Transport (Development/Testing only):**
 ```bash
-python -m mcp_sqlite_memory_bank.server main --host 127.0.0.1 --port 8000
+python -c "from mcp_sqlite_memory_bank.server import main; main()" --host 127.0.0.1 --port 8000
 ```
 
 ---
@@ -424,10 +440,9 @@ python -m mcp_sqlite_memory_bank.server main --host 127.0.0.1 --port 8000
 
 ### Database Location
 
-**Default Behavior (v1.2.5+):**
-- **User-specific database**: `~/.mcp_sqlite_memory/memory.db`
-- **Isolated per user**: Each user gets their own database
-- **Persistent across projects**: Data is preserved between sessions
+**Default Behavior:**
+- **Current working directory**: `./test.db` (the server creates it wherever it is started)
+- The working directory of a GUI-spawned client (VS Code, Claude Desktop) is not predictable, so setting `DB_PATH` explicitly is recommended for MCP client setups
 
 **Custom Database Paths:**
 You can configure a custom database location via the `DB_PATH` environment variable:
@@ -435,25 +450,22 @@ You can configure a custom database location via the `DB_PATH` environment varia
 - **Project-specific**: `DB_PATH=./project_memory.db`
 - **Shared team database**: `DB_PATH=/shared/team_memory.db`
 - **Temporary database**: `DB_PATH=/tmp/session_memory.db`
+- **Recommended for IDE setups**: an absolute path such as `DB_PATH=C:/memory/project_memory.db` (or `${workspaceFolder}/.mcp_memory.db` in VS Code)
 
 **Environment Variables:**
-- `DB_PATH`: Path to the SQLite database file (default: `~/.mcp_sqlite_memory/memory.db`)
+- `DB_PATH`: Path to the SQLite database file (default: `./test.db` in the current working directory)
 
-**Example `.env`:**
+**Setting the variable:**
+The server reads `DB_PATH` from its process environment. There is no `.env` file loader, so set it either:
+
+- in your MCP client configuration (`env` block, as shown in the editor integration examples below), or
+- in the shell that launches the server.
+
 ```env
-# Use project-specific database
+# Example values (set via the client config "env" block or the shell):
 DB_PATH=./project_memory.db
-
-# Or use a specific location
 DB_PATH=/path/to/my/memory.db
 ```
-
-**Migration Note:**
-If you were using v1.2.4 or earlier, your data was stored in `./test.db` in the current working directory. To migrate your data:
-
-1. Locate your old `test.db` file
-2. Copy it to the new default location: `~/.mcp_sqlite_memory/memory.db`
-3. Or set `DB_PATH` to point to your existing database
 
 ---
 
@@ -510,14 +522,13 @@ If you were using v1.2.4 or earlier, your data was stored in `./test.db` in the 
 
 ### Cursor Integration
 
-Cursor uses the same configuration as VS Code. Add to `.vscode/mcp.json`:
+Cursor uses its own configuration file with the `mcpServers` shape. Add to `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global):
 
 **Option 1: Use Default User Database (Recommended)**
 ```jsonc
 {
-  "servers": {
+  "mcpServers": {
     "SQLite_Memory": {
-      "type": "stdio",
       "command": "uvx",
       "args": ["--refresh", "mcp-sqlite-memory-bank"]
     }
@@ -528,10 +539,9 @@ Cursor uses the same configuration as VS Code. Add to `.vscode/mcp.json`:
 **Option 2: Project-Specific Database**
 ```jsonc
 {
-  "servers": {
+  "mcpServers": {
     "SQLite_Memory": {
-      "type": "stdio",
-      "command": "uvx", 
+      "command": "uvx",
       "args": ["--refresh", "mcp-sqlite-memory-bank"],
       "env": {
         "DB_PATH": "${workspaceFolder}/.mcp_memory.db"
@@ -544,9 +554,8 @@ Cursor uses the same configuration as VS Code. Add to `.vscode/mcp.json`:
 **Option 3: Custom Database Location**
 ```jsonc
 {
-  "servers": {
+  "mcpServers": {
     "SQLite_Memory": {
-      "type": "stdio",
       "command": "uvx",
       "args": ["--refresh", "mcp-sqlite-memory-bank"],
       "env": {
@@ -598,10 +607,10 @@ uvx --refresh mcp-sqlite-memory-bank
 
 **HTTP Server Mode (for development and testing):**
 ```bash
-python -m mcp_sqlite_memory_bank.server main --port 8000
+python -c "from mcp_sqlite_memory_bank.server import main; main()" --port 8000
 ```
 
-**Direct Python Module:**
+**Direct Python Module (starts the stdio MCP server):**
 ```bash
 python -m mcp_sqlite_memory_bank.server
 ```
@@ -875,15 +884,29 @@ schema_tools = get_tools_by_category("schema_management")
 ```bash
 # Force refresh uvx cache and try again
 uvx --refresh mcp-sqlite-memory-bank
+```
+Note that the **first run is slow**: uvx resolves the full dependency tree (including torch and sentence-transformers) before the server starts, which can take several minutes on a cold cache. An IDE may time out before that finishes; run the command once in a terminal first, then restart the IDE.
 
-# Check if the command works directly
-uvx mcp-sqlite-memory-bank --help
+**`uvx` not found / "uvx: command not found":**
+```bash
+# Correct: install uv (it provides the uvx command)
+pip install uv
+# or: winget install astral-sh.uv
+```
+Warning: `pip install uvx` installs an unrelated PyPI placeholder package that does **not** provide the `uvx` command.
+
+**Testing the server without an IDE:** the server speaks JSON-RPC over stdin/stdout, so it waits silently for input (it has no `--help`). A quick one-shot handshake test:
+```bash
+echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"probe","version":"0"}}}' | uvx mcp-sqlite-memory-bank
+# Expect a JSON-RPC line containing "serverInfo"
 ```
 
 **VS Code: "Server exited before responding to initialize request":**
 1. Check the MCP configuration in `.vscode/mcp.json`
-2. Ensure `uvx` is installed and in your PATH
-3. Try restarting VS Code or running "MCP: Restart Server" from Command Palette
+2. Ensure `uv` is installed (`uvx --version`) — see the `pip install uvx` warning above
+3. On Windows, GUI apps may not see your shell's PATH: if `uvx` works in a terminal but not in VS Code, use the absolute path in the config, e.g. `"command": "C:/Users/<you>/.local/bin/uvx.exe"`
+4. Check the actual startup errors: **Output panel → select "MCP"** in the log dropdown
+5. Try restarting VS Code or running "MCP: Restart Server" from Command Palette
 
 **Tools not appearing in IDE:**
 1. Verify the server is running: `uvx mcp-sqlite-memory-bank` should start without errors
@@ -897,8 +920,8 @@ uvx mcp-sqlite-memory-bank --help
 
 **Package not found / outdated version:**
 ```bash
-# Clear uvx cache completely
-uvx cache remove mcp-sqlite-memory-bank
+# Clear the uv cache for this package, then rerun
+uv cache clean mcp-sqlite-memory-bank
 uvx mcp-sqlite-memory-bank
 ```
 

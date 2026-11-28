@@ -10,7 +10,7 @@ from fastmcp import Client
 from mcp_sqlite_memory_bank import server as smb
 
 # Import helper from test_api
-from test_api import extract_result
+from tests.test_api import extract_result
 
 
 @pytest.fixture()

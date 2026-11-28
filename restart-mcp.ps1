@@ -4,8 +4,10 @@
 Write-Host "🔄 Restarting MCP SQLite Memory Bank Server..." -ForegroundColor Yellow
 
 # Force refresh the uvx cache for latest version
+# (the server has no --help; it speaks JSON-RPC on stdin/stdout, so send an
+# initialize handshake and let EOF end the process)
 Write-Host "📦 Refreshing package cache..." -ForegroundColor Cyan
-uvx --refresh mcp-sqlite-memory-bank --help | Out-Null
+'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"probe","version":"0"}}}' | uvx --refresh mcp-sqlite-memory-bank 2>$null | Out-Null
 
 # Test if the server starts correctly
 Write-Host "🧪 Testing server startup..." -ForegroundColor Cyan

@@ -2,7 +2,7 @@ import os
 import tempfile
 import pytest
 import json
-from typing import Any, Dict, cast, TypeVar, Sequence
+from typing import Any, Dict, cast, TypeVar
 from fastmcp import Client
 from mcp_sqlite_memory_bank import server as smb
 
@@ -18,8 +18,15 @@ except ImportError:
 T = TypeVar("T")
 
 
-def extract_result(resp: Sequence[T]) -> Dict[str, Any]:
-    """Helper to extract tool output as dict from FastMCP Client response."""
+def extract_result(resp: Any) -> Dict[str, Any]:
+    """Helper to extract tool output as dict from FastMCP Client response.
+
+    Supports both fastmcp 2.x (sequence of content blocks) and fastmcp 4.x
+    (CallToolResult wrapping .content).
+    """
+    # fastmcp 4.x: unwrap CallToolResult into its content-block sequence
+    if not isinstance(resp, (str, bytes, dict, list, tuple)) and hasattr(resp, "content"):
+        resp = resp.content
     r = resp[0]
     if hasattr(r, "text") and isinstance(getattr(r, "text"), str):
         try:
